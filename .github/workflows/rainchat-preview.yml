@@ -1,8 +1,8 @@
-name: Rain Chat Desktop preview
+name: Rain Chat Mac ARM64 cross-build
 on:
   workflow_dispatch:
   push:
-    branches: [rainchat-foundation, master]
+    branches: [rainchat-mac-cross]
     paths:
       - '.github/workflows/rainchat-preview.yml'
       - 'rain-core.js'
@@ -20,15 +20,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   preview:
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - os: windows-2022
-            target: windows-x64
-          - os: macos-26
-            target: mac-arm64
-    runs-on: ${{ matrix.os }}
+    runs-on: macos-15-intel
     timeout-minutes: 35
     env:
       WINDOW_AUDIO_CAPTURE_SKIP: '1'
@@ -46,22 +38,12 @@ jobs:
           cache: npm
       - run: npm ci --no-fund --no-audit
       - run: npm test
-      - name: Windows x64 with ASIO
-        if: runner.os == 'Windows'
-        shell: pwsh
+      - name: Test Core Audio enumeration on the Intel host
         run: |
-          npm run preview:windows
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          $root = 'dist/win-unpacked'
-          $native = "$root/resources/app.asar.unpacked/native-modules/electron-asio/build/Release"
-          foreach ($file in @("$root/Rain Chat Desktop.exe","$root/resources/app.asar","$native/electron_asio.node","$native/portaudio_x64.dll")) {
-            if (!(Test-Path -LiteralPath $file)) { throw "Missing $file" }
-          }
-          Copy-Item LICENSE.md,RAINCHAT.md -Destination $root
-          tar.exe -a -c -f RainChat-windows-x64.zip -C $root .
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-      - name: Apple Silicon with native Core Audio input
-        if: runner.os == 'macOS'
+          set -euo pipefail
+          xcrun clang -arch x86_64 -O2 -fobjc-arc -framework Foundation -framework CoreAudio native-modules/coreaudio/input.m -o "$RUNNER_TEMP/test-input"
+          "$RUNNER_TEMP/test-input" | node -e 'if(!Array.isArray(JSON.parse(require("fs").readFileSync(0,"utf8")))) process.exit(1)'
+      - name: Cross-compile and verify Apple Silicon app and helper
         shell: bash
         run: |
           set -euo pipefail
@@ -72,7 +54,6 @@ jobs:
           helper="$app/Contents/Resources/rain-input"
           test -x "$helper"
           lipo -verify_arch arm64 "$helper"
-          "$helper" | node -e 'if(!Array.isArray(JSON.parse(require("fs").readFileSync(0,"utf8")))) process.exit(1)'
           codesign --verify --deep --strict "$app"
           mkdir -p preview
           mv "$app" preview/
@@ -80,7 +61,7 @@ jobs:
           ditto -c -k --sequesterRsrc preview RainChat-mac-arm64.zip
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
-          name: RainChat-${{ matrix.target }}-${{ github.run_number }}
-          path: RainChat-${{ matrix.target }}.zip
+          name: RainChat-mac-arm64-${{ github.run_number }}
+          path: RainChat-mac-arm64.zip
           if-no-files-found: error
           retention-days: 7

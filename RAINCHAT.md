@@ -1,8 +1,28 @@
+# Rain Chat Desktop 7.0 Studio preview
+
+Use the 7.0 Studio server package separately. December 23, 2026. Based on the Rain Chat Mac cross-build fork of Electron Capture. The earlier preview notes below describe the base version. No credentials, update service or release signing keys are supplied.
+
+## Build and verify
+
+Use branch rainchat-7-studio. Its preview workflow produces two unsigned or ad hoc signed folders packaged as ZIPs. No release tags are needed. For local builds use Node 24, npm ci with optional dependencies, npm test and npm run preview:windows on Windows x64 or npm run preview:mac on an Apple Silicon Mac. Use the prerequisites below. On an Intel Mac cross build run node scripts/rain-cross.cjs immediately before preview:mac. Check for the architecture-specific node_datachannel.node under app.asar.unpacked/node_modules/@node-datachannel. npm run test:pcm needs working network interfaces.
+
+## Audio studio
+
+In the managed call open Settings → Audio studio. Enable the optional global shortcuts for Ctrl or Cmd + Shift + M (mic), D (incoming audio) and Y (stream safe). Disable them in the same place. Hold V to talk works with the call focused. OS shortcuts can conflict with other apps.
+
+In Jam, with exactly two active desktop participants, both join with active mics. Start direct audio on both desktops and approve the native prompt. Keep headphone levels low. This experimental return uses a native libdatachannel peer with unordered, zero-retry encrypted packets and a Web Audio bridge, 48 kHz stereo signed PCM with a 128-frame packet and configurable receive depth. Each direction uses about 1.54 Mbps before overhead. The default playback device receives PCM. The existing call remains connected, locally suppressing the other person's normal return while PCM is active. Leave the participant listening controls alone while testing. No guaranteed speedup. If it fails or breaks up, stop direct audio on both ends. Restrictive networks may need the normal call. The feature needs node-datachannel 0.33.7 and the platform binary from the locked dependencies (MPL 2.0, https://github.com/murat-dogan/node-datachannel). Native device selection remains in ASIO or Core Audio.
+
+## Release updates
+
+Preview downloads are manually installed. The packaged updater is dormant unless rainSignedUpdates is set to true before a signed production build. To enable it, operate a trusted HTTPS Squirrel update service at chat.rainramirez.com/desktop-updates/{platform}/{arch}/{version} with a dedicated Nginx location before the lobby fallback. Install Squirrel.Windows builds and Developer ID signed Mac builds with the matching update metadata. Test staging updates first. Never enable on these unpacked previews. The client checks after startup and every six hours and updates on quit. No release service is created by the room installer.
+
+---
+
 # Rain Chat Desktop • Foundation preview
 
 This is a modified build of Steve Seguin's Electron Capture 2.23.6, based on theDragoon008/rainchat-desktop revision 90790794360ea9168c66dfbcaba05da5222f8940. Changes dated December 23, 2026. GPL-3.0-only. Preserve LICENSE.md, the upstream credits, third-party notices and corresponding source when sharing. The upstream README describes upstream releases. Use this guide for the fork.
 
-## Preview scope
+## Earlier preview scope
 
 The first launch opens Jam Room. Use the top bar to switch between Jam Room and Gaming Room. Changing modes during a call asks before disconnecting. The last successfully opened room type becomes the next homepage. Only the word gaming or jam is stored in room-type.txt in the app profile. An explicit --url still takes priority. The website's separate Remember this room option can store an invite. The window uses standard OS controls and an opaque background. Transparent overlay capture is no longer the default. No invite or password is packaged. The app has a separate profile and does not take over EleCap links. The default window can be moved behind other windows. The preview forces Node integration off. Only open trusted pages.
 

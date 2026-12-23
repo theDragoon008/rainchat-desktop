@@ -1,6 +1,21 @@
 ﻿// preload.js
 const { ipcRenderer, contextBridge } = require('electron');
 
+if(process.isMainFrame&&location.origin==='https://chat.rainramirez.com'&&/^\/(?:jam\/?|room(?:\/[\w-]+)?\/?)?$/.test(location.pathname)){
+  const studio={
+    start:offer=>ipcRenderer.invoke('studio:start',offer),
+    stop:()=>ipcRenderer.send('studio:stop'),
+    signal:x=>ipcRenderer.send('studio:signal',x),
+    audio:x=>ipcRenderer.send('studio:audio',x),
+    keys:x=>ipcRenderer.send('studio:keys',!!x),
+    listen:(signal,audio,command)=>{
+      for(const [k,f] of Object.entries({signal,audio,command}))ipcRenderer.on('studio:'+k,(_,value)=>f(value));
+    }
+  };
+  if(process.contextIsolated)contextBridge.exposeInMainWorld('rainDesktop',studio);
+  else window.rainDesktop=studio;
+}
+
 // Native modules - try direct require first (works when sandbox disabled),
 // fall back to IPC-based approach when in sandbox mode.
 
@@ -1376,3 +1391,4 @@ async function requestOutputAudioStream() {
 		stream.getTracks().forEach(track => track.stop());
 	}
 }
+

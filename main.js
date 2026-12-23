@@ -4033,3 +4033,5 @@ electron.powerMonitor.on('on-battery', () => {
 		});
 	notification.show();
 })
+
+app.whenReady().then(()=>require('./rain-studio').install(require('electron')));

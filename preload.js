@@ -797,6 +797,57 @@ window.addEventListener('beforeunload', () => {
   }
 });
 
+// Keep navigation out of embedded calls, popups on other sites and admin pages.
+function mountRoomBar() {
+  if (!process.isMainFrame || location.origin !== 'https://chat.rainramirez.com') return;
+  const jam = /^\/jam\/?$/.test(location.pathname);
+  if (!jam && !/^\/(?:room(?:\/[\w-]+)?\/?)?$/.test(location.pathname)) return;
+  const call = document.getElementById('call');
+  if (!call || !document.getElementById('lobby')) return;
+
+  const host = document.createElement('div');
+  host.style.cssText = 'display:block;position:sticky;top:0;z-index:10;height:48px';
+  const root = host.attachShadow({mode:'closed'});
+  const style = document.createElement('style');
+  style.textContent = `
+    nav { display:flex; align-items:center; justify-content:center; gap:4px;
+      height:47px; background:#101121; border-bottom:1px solid #37384f }
+    button { display:flex; align-items:center; justify-content:center; gap:8px;
+      padding:0 14px; height:34px; border:1px solid transparent; border-radius:9px;
+      background:transparent; color:#c8c9dd; cursor:pointer; font:600 14px system-ui }
+    button:hover { background:#24263b; color:white }
+    button[aria-current] { background:#352e52; color:#e3d9ff; border-color:#67568f; cursor:default }
+    button:focus-visible { outline:2px solid #7ee9ee; outline-offset:2px }
+    svg { width:18px; height:18px; fill:none; stroke:currentColor; stroke-width:1.7;
+      stroke-linecap:round; stroke-linejoin:round }
+    @media(max-width:320px) { button { padding:0 6px } svg {display:none} }
+  `;
+  const nav = document.createElement('nav');
+  nav.setAttribute('aria-label','Room type');
+  for (const [label, route, active, icon] of [
+    ['Jam Room','/jam',jam,'M3 10v4m4-9v14m5-17v20m5-16v12m4-9v6'],
+    ['Gaming Room','/',!jam,'M8 6h8q4 0 5 5l1 6q0 4-4 1l-3-3H9l-3 3q-4 3-4-1l1-6q1-5 5-5ZM6 11h4m-2-2v4m7-1h.1m2-2h.1']
+  ]) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.innerHTML = `<svg aria-hidden="true" viewBox="0 0 24 24"><path d="${icon}"/></svg>${label}`;
+    if (active) button.setAttribute('aria-current','page');
+    button.addEventListener('click', () => {
+      if (active) return;
+      if (!call.hidden) {
+        if (!window.confirm(`Leave this call and switch to ${label}?`)) return;
+        document.getElementById('exit')?.click();
+      }
+      location.assign(route);
+    });
+    nav.append(button);
+  }
+  root.append(style, nav);
+  call.style.height = 'calc(100dvh - 48px)';
+  document.body.prepend(host);
+}
+window.addEventListener('DOMContentLoaded', mountRoomBar, {once:true});
+
 window.addEventListener('DOMContentLoaded', () => {
   installDisplayMediaHook();
   const replaceText = (selector, text) => {

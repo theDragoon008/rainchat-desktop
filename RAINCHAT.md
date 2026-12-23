@@ -4,7 +4,7 @@ This is a modified build of Steve Seguin's Electron Capture 2.23.6, based on the
 
 ## Preview scope
 
-The first window opens https://chat.rainramirez.com/. Right-click a blank part of the window for **Open Jam in a new window** or **Rain Chat home**. If the page intercepts right clicks, use the URL editor or launch with --url="https://chat.rainramirez.com/jam". No invite or password is packaged. The app has a separate profile and does not take over EleCap links. The default window can be moved behind other windows. The preview forces Node integration off. Only open trusted pages.
+The first launch opens Jam Room. Use the top bar to switch between Jam Room and Gaming Room. Changing modes during a call asks before disconnecting. The last successfully opened room type becomes the next homepage. Only the word gaming or jam is stored in room-type.txt in the app profile. An explicit --url still takes priority. The website's separate Remember this room option can store an invite. The window uses standard OS controls and an opaque background. Transparent overlay capture is no longer the default. No invite or password is packaged. The app has a separate profile and does not take over EleCap links. The default window can be moved behind other windows. The preview forces Node integration off. Only open trusted pages.
 
 Windows x64 retains the upstream ASIO bridge including its existing buffer negotiation. No changes to Rain Chat 6.8 or the VPS are required. Private per-application Windows audio capture and custom Electron runtime patches are excluded. This build uses standard Electron and does not promise feature parity with every upstream release.
 

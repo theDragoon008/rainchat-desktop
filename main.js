@@ -1060,8 +1060,33 @@ try {
 }
 
 var ver = app.getVersion();
-const DEFAULT_URL = "https://chat.rainramirez.com/";
-const JAM_URL = new globalThis.URL("/jam",DEFAULT_URL).href;
+const GAMING_URL = "https://chat.rainramirez.com/";
+const JAM_URL = new globalThis.URL("/jam", GAMING_URL).href;
+const roomPreference = path.join(earlyDataPaths?.userData || path.join(app.getPath('appData'), app.name), 'room-type.txt');
+
+function homeUrl() {
+  try {
+    if (fs.readFileSync(roomPreference, 'utf8').trim() === 'gaming') return GAMING_URL;
+  } catch (error) {
+    if (error.code !== 'ENOENT') console.warn('Cannot read room preference', error.code);
+  }
+  return JAM_URL;
+}
+
+function rememberRoom(_event, address, status) {
+  if (status >= 400) return;
+  let page;
+  try { page = new globalThis.URL(address); } catch { return; }
+  if (page.origin + '/' !== GAMING_URL) return;
+  const kind = /^\/jam\/?$/.test(page.pathname) ? 'jam'
+    : /^\/(?:room(?:\/[\w-]+)?\/?)?$/.test(page.pathname) ? 'gaming' : null;
+  if (!kind) return;
+  try {
+    fs.writeFileSync(roomPreference, kind, {mode: 0o600});
+  } catch (error) {
+    console.warn('Cannot save room preference', error.code);
+  }
+}
 
 function createYargs(){
   var argv = Yargs.usage('Usage: $0 -w=num -h=num -u="string" -p')
@@ -1092,7 +1117,7 @@ function createYargs(){
   .option("u", {
     alias: "url",
     describe: "The URL of the window to load.",
-	default: DEFAULT_URL,
+	default: homeUrl(),
     type: "string"
 
   })
@@ -1161,7 +1186,7 @@ function createYargs(){
     alias: "dragbar",
     describe: "Inject a transparent draggable strip when the page does not provide its own -webkit-app-region: drag.",
     type: "boolean",
-    default: true
+    default: false
   })
   .option("multiinstance", {
     alias: ["standalone"],
@@ -2534,7 +2559,7 @@ async function createWindow(args, reuse=false) {
       webSecurity = false;
     }
   } catch(e){
-    URL = DEFAULT_URL;
+    URL = homeUrl();
   }
 
   let currentTitle = "Rain Chat Desktop";
@@ -2572,16 +2597,16 @@ async function createWindow(args, reuse=false) {
 	// Create the browser window.
 	const capturePreferencesArgument = serializeCapturePreferences(args);
 	var mainWindow = createBrowserWindowWithLinuxIdentity(app, BrowserWindow, {
-		transparent: true,
+		transparent: false,
 		//focusable: false,
 		width: targetWidth,
 		height: targetHeight,
 		resizable: true,
-		frame: false,
-		backgroundColor: '#0000',
+		frame: true,
+		autoHideMenuBar: true,
+		backgroundColor: '#101121',
 		fullscreenable: true,
-		titleBarStyle: 'hidden',
-		roundedCorners: false,
+		titleBarStyle: 'default',
 		show: false,
 		webPreferences: {
 			preload: path.join(__dirname, 'preload.js'),
@@ -2597,6 +2622,7 @@ async function createWindow(args, reuse=false) {
 		icon: path.join(__dirname, "assets", "rainchat", "app.png"),
         title: currentTitle
 	}, linuxAppIdentity);
+	mainWindow.webContents.on('did-navigate', rememberRoom);
 	mainWindow.__immutableWebPreferences = desiredImmutableWebPreferences;
 	mainWindow.__defaultDragRegionEnabled = defaultDragRegionEnabled;
 	mainWindow.__lastDisplayId = initialDisplay ? initialDisplay.id : null;
@@ -2987,17 +3013,6 @@ async function createWindow(args, reuse=false) {
 			 }
 		}
 
-		if (process.platform == "darwin"){
-			try { // MacOS
-				if (!BrowserWindow.getAllWindows().some(window => window.isMinimized())) {
-					app.dock.hide();
-				}
-			} catch (e){
-				// Windows?
-			}
-		}
-
-		
 	} catch(e){console.error(e);}
 	
 	
@@ -3088,7 +3103,7 @@ const contextMenuOptions = {
 				DoNotClose = true;
 				var ver = app.getVersion();
 				var args = browserWindow.args; // reloading doesn't work otherwise
-				args.u = args.url = DEFAULT_URL;
+				args.u = args.url = homeUrl();
 				var title = browserWindow.getTitle();
 				browserWindow.destroy();
 				createWindow(args, title); // we close the window and open it again; a faked refresh
@@ -3102,7 +3117,7 @@ const contextMenuOptions = {
 			visible: browserWindow.webContents.canGoBack(),
 			click: () => {
 				//var args = browserWindow.args; // reloading doesn't work otherwise
-				//args.u = args.url = DEFAULT_URL;
+				//args.u = args.url = homeUrl();
 				//browserWindow.destroy();
 				//createWindow(args); // we close the window and open it again; a faked refresh
 				//DoNotClose = false;
@@ -3131,7 +3146,7 @@ const contextMenuOptions = {
 			label: '➕ Open New Window',
 			visible: true,
 			click: () => {
-				const args = { ...browserWindow.args, url: DEFAULT_URL, u: DEFAULT_URL };
+				const args = { ...browserWindow.args, url: homeUrl(), u: homeUrl() };
 				delete args.windowName;
 				createWindow(args);
 			}

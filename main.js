@@ -1047,6 +1047,7 @@ unhandled();
 // Per-process Windows capture requires an upstream private module.
 
 // Load ASIO audio capture module (Windows only)
+if (process.platform === 'darwin' && app.isPackaged) require('./rain-core').setup(electron);
 let asioIpcHandlers = null;
 try {
   if (process.platform === 'win32') {

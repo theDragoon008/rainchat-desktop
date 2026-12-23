@@ -81,3 +81,28 @@ checkBar('/room/test');
 checkBar('/');
 checkBar('/admin');
 checkBar('/jam',false);
+
+const {validate,decoder}=require('../rain-core');
+const devices=[{index:5,name:'Scarlett',maxInputChannels:4,rate:48000}];
+const opt={deviceIndex:5,device:'Scarlett',bufferSize:128,source:[0,1]};
+assert.equal(validate(opt,devices),devices[0]);
+for (const source of [[-1],[4],[0,2],[],[1,2,3]]) assert.throws(()=>validate({...opt,source},devices));
+assert.throws(()=>validate({...opt,bufferSize:2048},devices));
+assert.throws(()=>validate(opt,[{...devices[0],rate:44100}]));
+for(const width of [1,2]){
+  const frame=Buffer.alloc(4+128*width*4);
+  frame.writeUInt32LE(3);
+  frame.writeFloatLE(.25,4);
+  if(width===2)frame.writeFloatLE(-.75,516);
+  let count=0;
+  const feed=decoder(128,width,(pcm,drops)=>{
+    count++;
+    assert.equal(drops,3);
+    assert.equal(pcm.length,width);
+    assert.equal(pcm[0][0],.25);
+    if(width===2)assert.equal(pcm[1][0],-.75);
+  });
+  feed(frame.subarray(0,17));
+  feed(Buffer.concat([frame.subarray(17),frame]));
+  assert.equal(count,2);
+}

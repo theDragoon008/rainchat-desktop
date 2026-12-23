@@ -1028,6 +1028,21 @@ function createElectronApi() {
 }
 
 const electronApi = createElectronApi();
+if (process.platform === 'darwin' && process.isMainFrame &&
+    location.origin === 'https://chat.rainramirez.com' && /^\/jam\/?$/.test(location.pathname)) {
+  const listen = channel => callback => {
+    const handler = (_event,...data) => callback(...data);
+    ipcRenderer.on(channel,handler);
+    return () => ipcRenderer.removeListener(channel,handler);
+  };
+  electronApi.coreAudio = {
+    list: () => ipcRenderer.invoke('rain:list'),
+    start: options => ipcRenderer.invoke('rain:start',options),
+    stop: id => ipcRenderer.invoke('rain:stop',id),
+    audio: listen('rain:pcm'),
+    error: listen('rain:failure')
+  };
+}
 
 (function registerElectronApi() {
   const canUseContextBridge = Boolean(process && process.contextIsolated && contextBridge && typeof contextBridge.exposeInMainWorld === 'function');

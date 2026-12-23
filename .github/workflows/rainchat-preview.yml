@@ -5,6 +5,8 @@ on:
     branches: [rainchat-foundation, master]
     paths:
       - '.github/workflows/rainchat-preview.yml'
+      - 'rain-core.js'
+      - 'native-modules/coreaudio/**'
       - 'main.js'
       - 'preload.js'
       - 'package*.json'
@@ -24,7 +26,7 @@ jobs:
         include:
           - os: windows-2022
             target: windows-x64
-          - os: macos-15
+          - os: macos-26
             target: mac-arm64
     runs-on: ${{ matrix.os }}
     timeout-minutes: 35
@@ -58,7 +60,7 @@ jobs:
           Copy-Item LICENSE.md,RAINCHAT.md -Destination $root
           tar.exe -a -c -f RainChat-windows-x64.zip -C $root .
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-      - name: Apple Silicon with standard media devices
+      - name: Apple Silicon with native Core Audio input
         if: runner.os == 'macOS'
         shell: bash
         run: |
@@ -67,6 +69,10 @@ jobs:
           app='dist/mac-arm64/Rain Chat Desktop.app'
           test -s "$app/Contents/Resources/app.asar"
           lipo -verify_arch arm64 "$app/Contents/MacOS/Rain Chat Desktop"
+          helper="$app/Contents/Resources/rain-input"
+          test -x "$helper"
+          lipo -verify_arch arm64 "$helper"
+          "$helper" | node -e 'if(!Array.isArray(JSON.parse(require("fs").readFileSync(0,"utf8")))) process.exit(1)'
           codesign --verify --deep --strict "$app"
           mkdir -p preview
           mv "$app" preview/

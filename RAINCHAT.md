@@ -8,7 +8,7 @@ The first launch opens Jam Room. Use the top bar to switch between Jam Room and 
 
 Windows x64 retains the upstream ASIO bridge including its existing buffer negotiation. No changes to Rain Chat 6.8 or the VPS are required. Private per-application Windows audio capture and custom Electron runtime patches are excluded. This build uses standard Electron and does not promise feature parity with every upstream release.
 
-The Mac preview targets Apple Silicon and uses Electron's standard microphone and speaker path. Select the Scarlett in Jam and use wired headphones. The preview has no native Core Audio bridge for hardware block size or per-channel control. No latency improvement has been measured.
+The Apple Silicon preview adds experimental native Core Audio input with site 6.9. In Audio MIDI Setup choose 48 kHz, then in Jam scan, choose a physical mic input, request 128 frames and test locally. Approve the desktop prompt and macOS microphone permission. Avoid loopback inputs. Select Use Core Audio before joining with a microphone. Output still uses Electron's ordinary speaker path. Browser microphone remains available. The requested block is shared by other apps on this device. Stop competing DAWs before testing. The helper attempts to restore the previous block on normal exit. Recheck it after a crash. Hardware latency is unmeasured. Native access uses the packaged Mac build, one input stream at a time.
 
 ## Build
 

@@ -93,7 +93,7 @@
     "test:playout-delay": "node ./test/playout-delay-runtime.js",
     "test:rainchat": "node test/rainchat.cjs",
     "preview:windows": "electron-builder --win --x64 --dir --publish never",
-    "preview:mac": "electron-builder --mac --arm64 --dir --publish never",
+    "preview:mac": "xcrun clang -arch arm64 -mmacosx-version-min=13.0 -O2 -fobjc-arc -framework Foundation -framework CoreAudio native-modules/coreaudio/input.m -o rain-input && electron-builder --mac --arm64 --dir --publish never",
     "test:upstream": "npm run test:startup-dependencies && npm run test:portable-paths && npm run test:linux-app-identity && npm run test:windows-runtimes && npm run test:capture-preferences && npm run test:security && npm run test:lifecycle && npm run test:window-audio && npm run test:audio-sessions && npm run test:device-list && npm run test:shortcuts && npm run test:shutdown && npm run test:audio-attachment && npm run test:page-operations && npm run test:window-dpi && npm run test:window-bounds && npm run test:audio-output && npm run test:navigation && npm run test:resolution && npm run test:runtime-zip && npm run test:fetch-errors && npm run test:prerelease-audit"
   },
   "repository": {
@@ -167,6 +167,7 @@
           "!installer.nsh",
           "!main_old.js",
           "!npx",
+          "!rain-input",
           "!native-modules",
           "!native-modules/**",
           "!node_modules/.cache",
@@ -211,6 +212,7 @@
       }
     ],
     "mac": {
+      "extraResources": ["rain-input"],
       "category": "public.app-category.social-networking",
       "icon": "assets/rainchat/app.icns",
       "target": "dir",

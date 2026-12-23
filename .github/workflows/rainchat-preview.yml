@@ -1,0 +1,80 @@
+name: Rain Chat Desktop preview
+on:
+  workflow_dispatch:
+  push:
+    branches: [rainchat-foundation, master]
+    paths:
+      - '.github/workflows/rainchat-preview.yml'
+      - 'main.js'
+      - 'preload.js'
+      - 'package*.json'
+      - 'assets/rainchat/**'
+      - 'test/rainchat.cjs'
+      - 'native-modules/electron-asio/**'
+permissions:
+  contents: read
+concurrency:
+  group: rainchat-preview-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  preview:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-2022
+            target: windows-x64
+          - os: macos-15
+            target: mac-arm64
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 35
+    env:
+      WINDOW_AUDIO_CAPTURE_SKIP: '1'
+      CUSTOM_ELECTRON_SKIP: '1'
+      ELECTRON_SKIP_BINARY_DOWNLOAD: '1'
+      CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          submodules: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: '24.x'
+          cache: npm
+      - run: npm ci --no-fund --no-audit
+      - run: npm test
+      - name: Windows x64 with ASIO
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          npm run preview:windows
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $root = 'dist/win-unpacked'
+          $native = "$root/resources/app.asar.unpacked/native-modules/electron-asio/build/Release"
+          foreach ($file in @("$root/Rain Chat Desktop.exe","$root/resources/app.asar","$native/electron_asio.node","$native/portaudio_x64.dll")) {
+            if (!(Test-Path -LiteralPath $file)) { throw "Missing $file" }
+          }
+          Copy-Item LICENSE.md,RAINCHAT.md -Destination $root
+          tar.exe -a -c -f RainChat-windows-x64.zip -C $root .
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Apple Silicon with standard media devices
+        if: runner.os == 'macOS'
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm run preview:mac
+          app='dist/mac-arm64/Rain Chat Desktop.app'
+          test -s "$app/Contents/Resources/app.asar"
+          lipo -verify_arch arm64 "$app/Contents/MacOS/Rain Chat Desktop"
+          codesign --verify --deep --strict "$app"
+          mkdir -p preview
+          mv "$app" preview/
+          cp LICENSE.md RAINCHAT.md preview/
+          ditto -c -k --sequesterRsrc preview RainChat-mac-arm64.zip
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: RainChat-${{ matrix.target }}-${{ github.run_number }}
+          path: RainChat-${{ matrix.target }}.zip
+          if-no-files-found: error
+          retention-days: 7

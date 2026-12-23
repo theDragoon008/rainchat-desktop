@@ -1,13 +1,13 @@
 {
-  "name": "VDON.Electron.Capture.App",
+  "name": "rainchat-desktop",
   "version": "2.23.6",
-  "description": "A simple tool to aid with frameless window video capture and VDO.Ninja publishing",
+  "description": "Rain Ramirez voice chat, based on Electron Capture",
   "author": "Steve Seguin <steve@seguin.email>",
   "license": "GPL-3.0-only",
   "main": "main.js",
   "scripts": {
-    "test": "npm run test:startup-dependencies && npm run test:portable-paths && npm run test:linux-app-identity && npm run test:windows-runtimes && npm run test:capture-preferences && npm run test:security && npm run test:lifecycle && npm run test:window-audio && npm run test:audio-sessions && npm run test:device-list && npm run test:shortcuts && npm run test:shutdown && npm run test:audio-attachment && npm run test:page-operations && npm run test:window-dpi && npm run test:window-bounds && npm run test:audio-output && npm run test:navigation && npm run test:resolution && npm run test:runtime-zip && npm run test:fetch-errors && npm run test:prerelease-audit",
-    "prestart": "node ./scripts/install-window-audio-capture.js && node ./scripts/install-electron-asio.js",
+    "test": "npm run test:rainchat && npm run test:startup-dependencies && npm run test:capture-preferences && npm run test:security && npm run test:lifecycle && npm run test:device-list && npm run test:navigation && npm run test:audio-output && npm run test:audio-attachment && npm run test:shortcuts && npm run test:window-dpi && npm run test:resolution",
+    "prestart": "node ./scripts/install-electron-asio.js",
     "start": "electron .",
     "build": "run-os",
     "prebuild": "node ./scripts/install-window-audio-capture.js && node ./scripts/install-electron-asio.js",
@@ -65,7 +65,7 @@
     "verify:darwin": "node ./scripts/verify-macos-build.js",
     "submit:virustotal": "node ./scripts/submit-virustotal.js",
     "native-modules:rebuild": "node ./scripts/install-window-audio-capture.js --force && node ./scripts/install-electron-asio.js --force",
-    "postinstall": "node ./scripts/install-custom-electron.js && node ./scripts/install-window-audio-capture.js && node ./scripts/install-electron-asio.js",
+    "postinstall": "node ./scripts/install-electron-asio.js",
     "test:runtime-zip": "node ./test/runtime-zip-regression.js",
     "test:fetch-errors": "node ./test/fetch-errors-regression.js",
     "test:fetch-runtime": "node ./test/fetch-streams-runtime.js",
@@ -90,31 +90,25 @@
     "test:fetch-integration": "node ./test/fetch-runtime-integration.js",
     "test:asio-runtime": "node ./test/asio-runtime.js",
     "test:webrtc-stress": "node ./test/webrtc-stress.js",
-    "test:playout-delay": "node ./test/playout-delay-runtime.js"
+    "test:playout-delay": "node ./test/playout-delay-runtime.js",
+    "test:rainchat": "node test/rainchat.cjs",
+    "preview:windows": "electron-builder --win --x64 --dir --publish never",
+    "preview:mac": "electron-builder --mac --arm64 --dir --publish never",
+    "test:upstream": "npm run test:startup-dependencies && npm run test:portable-paths && npm run test:linux-app-identity && npm run test:windows-runtimes && npm run test:capture-preferences && npm run test:security && npm run test:lifecycle && npm run test:window-audio && npm run test:audio-sessions && npm run test:device-list && npm run test:shortcuts && npm run test:shutdown && npm run test:audio-attachment && npm run test:page-operations && npm run test:window-dpi && npm run test:window-bounds && npm run test:audio-output && npm run test:navigation && npm run test:resolution && npm run test:runtime-zip && npm run test:fetch-errors && npm run test:prerelease-audit"
   },
   "repository": {
     "type": "git",
-    "url": "https://github.com/steveseguin/electroncapture.git"
+    "url": "https://github.com/theDragoon008/rainchat-desktop.git"
   },
   "build": {
-    "appId": "capture.electron",
-    "productName": "elecap",
-    "electronVersion": "39.8.10-qp20",
+    "appId": "com.rainramirez.chat.desktop",
+    "productName": "Rain Chat Desktop",
+    "electronVersion": "43.8.7",
     "npmRebuild": false,
     "asarUnpack": [
       "native-modules/**/*.node",
       "native-modules/**/*.dll"
     ],
-    "electronDownload": {
-      "mirror": "https://github.com/steveseguin/electron/releases/download/",
-      "customDir": "v39.8.10-qp20"
-    },
-    "protocols": {
-      "name": "electroncapture",
-      "schemes": [
-        "electroncapture"
-      ]
-    },
     "files": [
       {
         "from": ".",
@@ -192,23 +186,8 @@
           "!electron-asio-src",
           "!electron-asio-src/**",
           "!vdoninja",
-          "!vdoninja/**"
-        ]
-      },
-      {
-        "from": "native-modules/window-audio-capture",
-        "to": "native-modules/window-audio-capture",
-        "filter": [
-          "index.js",
-          "package.json",
-          "LICENSE.txt"
-        ]
-      },
-      {
-        "from": "native-modules/window-audio-capture/build/Release",
-        "to": "native-modules/window-audio-capture/build/Release",
-        "filter": [
-          "window_audio_capture.node"
+          "!vdoninja/**",
+          "!RAINCHAT.md"
         ]
       },
       {
@@ -232,18 +211,15 @@
       }
     ],
     "mac": {
-      "category": "public.build.automation",
-      "icon": "assets/icons/mac/icon.icns",
-      "target": [
-        "dmg",
-        "zip"
-      ],
-      "hardenedRuntime": true,
-      "entitlements": "./build/entitlements.mac.inherit.plist",
+      "category": "public.app-category.social-networking",
+      "icon": "assets/rainchat/app.icns",
+      "target": "dir",
+      "hardenedRuntime": false,
       "extendInfo": {
-        "NSCameraUsageDescription": "This app requires camera access to record video.",
-        "NSMicrophoneUsageDescription": "This app requires microphone access to record audio."
-      }
+        "NSCameraUsageDescription": "Share your camera in a Rain Chat call.",
+        "NSMicrophoneUsageDescription": "Send microphone or interface audio to your Rain Chat room."
+      },
+      "identity": "-"
     },
     "dmg": {
       "contents": [
@@ -262,29 +238,8 @@
       "writeUpdateInfo": false
     },
     "win": {
-      "target": [
-        {
-          "target": "nsis",
-          "arch": [
-            "x64"
-          ]
-        },
-        {
-          "target": "portable",
-          "arch": [
-            "x64"
-          ]
-        }
-      ],
-      "icon": "assets/icons/win/icon.ico",
-      "signtoolOptions": {
-        "publisherName": "Steve Seguin",
-        "timeStampServer": "http://timestamp.digicert.com",
-        "signingHashAlgorithms": [
-          "sha256"
-        ],
-        "sign": "./customSign.js"
-      }
+      "target": "dir",
+      "icon": "assets/rainchat/app.ico"
     },
     "linux": {
       "category": "Utility",
@@ -308,36 +263,7 @@
       },
       "syncDesktopName": true
     },
-    "nsis": {
-      "runAfterFinish": true,
-      "installerIcon": "assets/icons/win/icon.ico",
-      "artifactName": "elecap-${version}.${ext}",
-      "differentialPackage": false,
-      "oneClick": false,
-      "allowToChangeInstallationDirectory": true,
-      "createDesktopShortcut": true,
-      "include": "installer.nsh"
-    },
-    "portable": {
-      "artifactName": "elecap.exe",
-      "requestExecutionLevel": "user",
-      "unpackDirName": true
-    },
-    "appx": {
-      "applicationId": "elecap",
-      "backgroundColor": "#464646",
-      "identityName": "elecap",
-      "publisherDisplayName": "Steve Seguin",
-      "artifactName": "elecap-${version}.${ext}"
-    },
-    "publish": [
-      {
-        "provider": "github",
-        "releaseType": "prerelease"
-      }
-    ],
     "afterPack": "./afterPackHook.js",
-    "afterAllArtifactBuild": "./afterPack.js",
     "rpm": {
       "fpm": [
         "--rpm-rpmbuild-define=_build_id_links none"
@@ -416,5 +342,7 @@
     "tar": "8.1.7",
     "tmp": "0.2.7"
   },
-  "desktopName": "elecap.desktop"
+  "desktopName": "elecap.desktop",
+  "productName": "Rain Chat Desktop",
+  "private": true
 }

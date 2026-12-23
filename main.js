@@ -1,4 +1,5 @@
-﻿// Modules to control application life and create native browser window
+﻿// Rain Chat Desktop, modified 2026-12-23 from Steve Seguin's Electron Capture. GPL-3.0-only.
+// Modules to control application life and create native browser window
 const electron = require('electron')
 const process = require('process')
 const prompt = require('electron-prompt');
@@ -56,7 +57,7 @@ if (earlyDataPaths) {
 				console.warn('[startup] The existing AppData profile was no longer available; starting with a fresh portable profile.');
 				electron.dialog.showErrorBox(
 					'Existing profile not copied',
-					'The AppData profile selected on the previous run was no longer available. Electron Capture will start with a fresh portable profile.'
+					'The AppData profile selected on the previous run was no longer available. Rain Chat Desktop will start with a fresh portable profile.'
 				);
 			}
 			const migration = initializePortableProfile(earlyDataPaths, {
@@ -77,7 +78,7 @@ if (earlyDataPaths) {
 			console.error('[startup] Portable data directory setup failed:', detail);
 			electron.dialog.showErrorBox(
 				'Portable data folder unavailable',
-				`Electron Capture could not use its portable data folder beside the EXE.\n\n${detail}\n\nMove the portable EXE to a writable folder and try again.`
+				`Rain Chat Desktop could not use its portable data folder beside the EXE.\n\n${detail}\n\nMove the portable EXE to a writable folder and try again.`
 			);
 			process.exit(1);
 		}
@@ -99,12 +100,12 @@ async function handlePendingPortableMigration() {
 			defaultId: 0,
 			cancelId: 0,
 			title: 'Set up portable data',
-			message: 'Existing Electron Capture data was found in Windows AppData.',
+			message: 'Existing Rain Chat Desktop data was found in Windows AppData.',
 			detail: [
 				'Copy it into the portable data folder?',
 				'',
 				'This includes settings and browser sessions. Disposable caches will start fresh, and the original AppData files will remain unchanged.',
-				'Close any installed copy of Electron Capture before copying.',
+				'Close any installed copy of Rain Chat Desktop before copying.',
 				'',
 				`Existing data: ${portableMigrationPending.legacyUserData}`,
 				`Portable data: ${earlyDataPaths.userData}`,
@@ -131,7 +132,7 @@ async function handlePendingPortableMigration() {
 	} catch (error) {
 		console.error('[startup] Automatic portable restart failed:', error);
 		dialog.showErrorBox(
-			'Restart Electron Capture',
+			'Restart Rain Chat Desktop',
 			'Close and reopen the portable EXE to finish copying the existing profile.'
 		);
 	}
@@ -140,7 +141,7 @@ async function handlePendingPortableMigration() {
 }
 
 console.log(
-	`[startup] Electron Capture ${app.getVersion()} | Electron ${process.versions.electron} | Chromium ${process.versions.chrome} | Node ${process.versions.node} | ${process.platform}/${process.arch} | packaged=${app.isPackaged} | portable=${isPortableMode}`
+	`[startup] Rain Chat Desktop ${app.getVersion()} | Electron ${process.versions.electron} | Chromium ${process.versions.chrome} | Node ${process.versions.node} | ${process.platform}/${process.arch} | packaged=${app.isPackaged} | portable=${isPortableMode}`
 );
 
 app.on('render-process-gone', (_event, webContents, details) => {
@@ -1043,39 +1044,7 @@ process.on('uncaughtException', function (error) {
 
 unhandled();
 
-try {
-  console.log('Loading window-audio-capture module...');
-  windowAudioCapture = require('./native-modules/window-audio-capture');
-  console.log('Module loaded successfully');
-  
-  // Test if the module methods exist and log them
-  const methods = Object.keys(windowAudioCapture);
-  console.log('Module methods:', methods);
-  
-  // Check if we have the expected API structure
-  if (!windowAudioCapture.getWindowList && windowAudioCapture.captureInstance) {
-    console.log('Module has captureInstance structure');
-  }
-  
-  // Test the getWindowList function
-  try {
-    let windows;
-    if (windowAudioCapture.getWindowList) {
-      windows = windowAudioCapture.getWindowList();
-    } else if (windowAudioCapture.captureInstance && windowAudioCapture.captureInstance.getWindowList) {
-      windows = windowAudioCapture.captureInstance.getWindowList();
-    }
-    
-    console.log('Windows list type:', typeof windows);
-    console.log('Is array:', Array.isArray(windows));
-    console.log('Windows length:', windows ? (Array.isArray(windows) ? windows.length : 'not an array') : 'undefined');
-    console.log('First window:', windows && windows.length > 0 ? windows[0] : 'none');
-  } catch (testError) {
-    console.error('Error testing getWindowList:', testError);
-  }
-} catch (err) {
-  console.error('Error loading window-audio-capture module:', err);
-}
+// Per-process Windows capture requires an upstream private module.
 
 // Load ASIO audio capture module (Windows only)
 let asioIpcHandlers = null;
@@ -1091,7 +1060,8 @@ try {
 }
 
 var ver = app.getVersion();
-const DEFAULT_URL = `https://vdo.ninja/electron?version=${ver}`;
+const DEFAULT_URL = "https://chat.rainramirez.com/";
+const JAM_URL = new globalThis.URL("/jam",DEFAULT_URL).href;
 
 function createYargs(){
   var argv = Yargs.usage('Usage: $0 -w=num -h=num -u="string" -p')
@@ -1147,7 +1117,7 @@ function createYargs(){
     alias: "pin",
     describe: "Toggle always on top",
     type: "boolean",
-	default: process.platform == 'darwin'
+	default: false
   })
   .option("a", {
     alias: "hwa",
@@ -1839,20 +1809,14 @@ if (!allowMultipleInstances) {
 
 
 function parseDeepLink(deepLinkUrl, launchWindowName) {
-	console.log('Parsing deep link:', deepLinkUrl);
 	try {
 		// Only this launch or the link itself can select a window for reuse.
 		const newArgs = { ...Argv, windowName: launchWindowName };
 
-		deepLinkUrl = deepLinkUrl.replace("electroncapture://", "https://");
+		deepLinkUrl = deepLinkUrl.replace("rainchat-desktop://", "https://");
 		const url = new URL(deepLinkUrl);
 		const sanitizedUrl = new URL(url.href);
 
-		console.log('Parsed URL:', {
-			pathname: url.pathname,
-			search: url.search,
-			hash: url.hash
-		});
 
 		const assignWithAlias = (key, alias, value) => {
 			newArgs[key] = value;
@@ -2019,7 +1983,6 @@ function parseDeepLink(deepLinkUrl, launchWindowName) {
 
 		updateUrlArgs(sanitizedUrl.href);
 
-		console.log('Parsed deep link args:', newArgs);
 		return newArgs;
 	} catch (error) {
 		console.error('Error parsing deep link URL:', error);
@@ -2027,35 +1990,12 @@ function parseDeepLink(deepLinkUrl, launchWindowName) {
 	}
 }
 
-function registerProtocolHandling() {
-	if (isPortableMode) {
-		console.log('[startup] Skipping protocol registration in portable mode.');
-		return;
-	}
-    // Check if we're already the default protocol handler
-    if (process.defaultApp) {
-        if (process.argv.length >= 2) {
-            app.setAsDefaultProtocolClient('electroncapture', process.execPath, [path.resolve(process.argv[1])])
-        }
-    } else {
-        app.setAsDefaultProtocolClient('electroncapture');
-    }
-
-    // Handle the case where the app is not the default handler
-    if (!app.isDefaultProtocolClient('electroncapture')) {
-        try {
-            app.setAsDefaultProtocolClient('electroncapture');
-        } catch (error) {
-            console.error('Failed to register protocol handler:', error);
-        }
-    }
-}
+function registerProtocolHandling() { /* No OS scheme registered in preview builds. */ }
 
 // Handle deep linking on Windows
 if (process.platform === 'win32') {
-  const deepLinkUrl = process.argv.find(arg => arg.startsWith('electroncapture://'));
+  const deepLinkUrl = process.argv.find(arg => arg.startsWith('rainchat-desktop://'));
   if (deepLinkUrl) {
-    console.log('Found deep link in initial launch:', deepLinkUrl);
     const args = parseDeepLink(deepLinkUrl, Argv.windowName);
     if (args && args.url) {
         Argv = args; // Update initial arguments if valid
@@ -2074,7 +2014,7 @@ function getDirectories(path) {
 if (Argv.title){
 	app.setAppUserModelId(Argv.title);
 } else {
-	app.setAppUserModelId("ele.cap");
+	app.setAppUserModelId("com.rainramirez.chat.desktop");
 }
 
 
@@ -2404,7 +2344,7 @@ async function createWindow(args, reuse=false) {
   
   // Check if args are valid
   if (!args || typeof args !== 'object') {
-    console.error('Invalid args passed to createWindow:', args);
+    console.error('Invalid window arguments');
     args = createYargs(); // Use default args if invalid
   }
   
@@ -2501,6 +2441,9 @@ async function createWindow(args, reuse=false) {
     }
 	  }
 
+  // Room links must never grant Node privileges, even with URL options.
+  assignNodeIntegration(false);
+  nodeExplicitFlag = true;
   args.__nodeExplicit = nodeExplicitFlag;
 
   const desiredImmutableWebPreferences = {
@@ -2531,7 +2474,6 @@ async function createWindow(args, reuse=false) {
 	const initialDisplay = resolveDisplayForArgs(args) || getPrimaryDisplaySafe();
 	let factor = (initialDisplay && initialDisplay.scaleFactor) || (getPrimaryDisplaySafe()?.scaleFactor) || 1;
   
-  console.log(args);
   
   var CSSCONTENT = "";
   
@@ -2592,16 +2534,16 @@ async function createWindow(args, reuse=false) {
       webSecurity = false;
     }
   } catch(e){
-    URL = "https://vdo.ninja/electron?version="+ver;
+    URL = DEFAULT_URL;
   }
 
-  let currentTitle = "ElectronCapture";
+  let currentTitle = "Rain Chat Desktop";
   
   if (reuse){
     currentTitle = reuse;
   } else if (TITLE===null){
     counter+=1;
-    currentTitle = "Electron "+(counter.toString());
+    currentTitle = "Rain Chat Desktop "+(counter.toString());
   } else if (counter==0){
     counter+=1;
     currentTitle = TITLE.toString();
@@ -2652,7 +2594,8 @@ async function createWindow(args, reuse=false) {
 			nodeIntegrationInSubFrames: NODE,
 			nodeIntegration: NODE  // this could be a security hazard, but useful for enabling screen sharing and global hotkeys
 		},
-		title: currentTitle
+		icon: path.join(__dirname, "assets", "rainchat", "app.png"),
+        title: currentTitle
 	}, linuxAppIdentity);
 	mainWindow.__immutableWebPreferences = desiredImmutableWebPreferences;
 	mainWindow.__defaultDragRegionEnabled = defaultDragRegionEnabled;
@@ -3137,7 +3080,7 @@ const contextMenuOptions = {
 			}), r => runPageOperation(browserWindow, 'loadURL', formatURL(r)))
 		},
 		{
-			label: '🏠 Go to Homepage',
+			label: 'Rain Chat home',
 			// Only show it when right-clicking text
 			visible: true,
 			click: () => {
@@ -3145,7 +3088,7 @@ const contextMenuOptions = {
 				DoNotClose = true;
 				var ver = app.getVersion();
 				var args = browserWindow.args; // reloading doesn't work otherwise
-				args.url = "https://vdo.ninja/electron?version="+ver;
+				args.u = args.url = DEFAULT_URL;
 				var title = browserWindow.getTitle();
 				browserWindow.destroy();
 				createWindow(args, title); // we close the window and open it again; a faked refresh
@@ -3159,7 +3102,7 @@ const contextMenuOptions = {
 			visible: browserWindow.webContents.canGoBack(),
 			click: () => {
 				//var args = browserWindow.args; // reloading doesn't work otherwise
-				//args.url = "https://vdo.ninja/electron?version="+ver;
+				//args.u = args.url = DEFAULT_URL;
 				//browserWindow.destroy();
 				//createWindow(args); // we close the window and open it again; a faked refresh
 				//DoNotClose = false;
@@ -3194,32 +3137,15 @@ const contextMenuOptions = {
 			}
 		},
 		{
-			label: '⚠️ Elevate Privilege',
-			// Only show it when right-clicking text
-
-			visible: !browserWindow.node,
-			click: () => {
-				let options  = {
-					 title : "Elevate the Allowed Privileges of websites",
-					 buttons: ["Yes","Cancel"],
-					 message: "This will reload the current page, allowing for screen-share, global-hotkeys, and message prompts.\n\nIt will however also decrease app-security, especially if on an untrusted website.\n\nContinue?"
-				};
-				let response = dialog.showMessageBoxSync(options);
-				if (response==0){
-					//var URL = browserWindow.webContents.getURL();
-					DoNotClose = true; // avoids fully closing the app if no other windows are open
-					//console.log(browserWindow.node);
-					var args = browserWindow.args;
-					args.url = browserWindow.webContents.getURL();
-					args.node = !browserWindow.node;
-					var title = browserWindow.getTitle();
-					browserWindow.destroy();
-					createWindow(args, title); // we close the window and open it again; a faked refresh
-					DoNotClose = false;
-				}
-			}
-		},
-		/////////////
+			label: 'Open Jam in a new window',
+            click: () => {
+                const args = { ...browserWindow.args, url: JAM_URL, u: JAM_URL, node: false, n: false,
+                    title: 'Rain Chat Desktop · Jam', t: 'Rain Chat Desktop · Jam' };
+                delete args.windowName;
+                createWindow(args);
+            }
+        },
+        /////////////
 		{
 			label: '🎶 Change media device',
 			// Only show it when right-clicking text
@@ -3810,7 +3736,6 @@ app.on('browser-window-created', (_event, window) => attachWindowContextMenu(win
 }); */
 
 app.on('second-instance', (event, commandLine, workingDirectory, argv2) => {
-    console.log('Second instance launched with args:', commandLine);
 	const windowSummaries = BrowserWindow.getAllWindows().map((win) => {
 		try {
 			return {
@@ -3830,9 +3755,8 @@ app.on('second-instance', (event, commandLine, workingDirectory, argv2) => {
 	const secondInstanceArgs = argv2 && typeof argv2 === 'object' ? argv2 : {};
     
     // Check for deep link first
-    const deepLinkUrl = commandLine.find(arg => arg.startsWith('electroncapture://'));
+    const deepLinkUrl = commandLine.find(arg => arg.startsWith('rainchat-desktop://'));
     if (deepLinkUrl) {
-        console.log('Processing deep link:', deepLinkUrl);
         const args = parseDeepLink(deepLinkUrl, secondInstanceArgs.windowName);
         if (args) {
             createWindow(args);
@@ -3857,17 +3781,14 @@ app.on('second-instance', (event, commandLine, workingDirectory, argv2) => {
 // macOS deep linking support
 app.on('open-url', (event, url) => {
     event.preventDefault();
-    console.log('Received open-url event:', url);
-    if (url.startsWith('electroncapture://')) {
+    if (url.startsWith('rainchat-desktop://')) {
         const args = parseDeepLink(url, app.isReady() ? undefined : Argv.windowName);
         if (args) {
             // Ensure app is ready before creating window
             if (app.isReady()) {
-                console.log('Creating window from deep link with args:', args);
                 createWindow(args);
             } else {
                 app.on('ready', () => {
-                    console.log('App ready, creating window from deep link with args:', args);
                     createWindow(args);
                 });
             }
@@ -4019,7 +3940,7 @@ if (process.platform === 'win32') {
         return true;
       case '--squirrel-uninstall':
         // Remove protocol handler registration
-        app.removeAsDefaultProtocolClient('electroncapture');
+        // Preview builds leave OS protocol registrations alone.
         return true;
       case '--squirrel-obsolete':
         app.quit();

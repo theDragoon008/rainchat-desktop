@@ -68,10 +68,10 @@ jobs:
           npm run preview:mac
           app='dist/mac-arm64/Rain Chat Desktop.app'
           test -s "$app/Contents/Resources/app.asar"
-          lipo -verify_arch arm64 "$app/Contents/MacOS/Rain Chat Desktop"
+          lipo "$app/Contents/MacOS/Rain Chat Desktop" -verify_arch arm64
           helper="$app/Contents/Resources/rain-input"
           test -x "$helper"
-          lipo -verify_arch arm64 "$helper"
+          lipo "$helper" -verify_arch arm64
           "$helper" | node -e 'if(!Array.isArray(JSON.parse(require("fs").readFileSync(0,"utf8")))) process.exit(1)'
           codesign --verify --deep --strict "$app"
           mkdir -p preview

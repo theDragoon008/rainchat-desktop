@@ -1,0 +1,60 @@
+name: Rain Chat 8.1 native Apple Silicon preview
+on:
+  workflow_dispatch:
+  push:
+    branches: [rainchat-8-1-studio]
+    paths: ['.github/workflows/rainchat-apple-silicon.yml']
+permissions:
+  contents: read
+concurrency:
+  group: rainchat-apple-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  mac-arm64:
+    runs-on: macos-15
+    timeout-minutes: 35
+    env:
+      WINDOW_AUDIO_CAPTURE_SKIP: '1'
+      CUSTOM_ELECTRON_SKIP: '1'
+      ELECTRON_SKIP_BINARY_DOWNLOAD: '1'
+      CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          submodules: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: '24.x'
+          cache: npm
+      - run: npm ci --no-fund --no-audit
+      - run: npm test
+      - name: Test local PCM transport
+        continue-on-error: true
+        run: npm run test:pcm
+      - name: Build and verify Apple Silicon app and helper
+        if: runner.os == 'macOS'
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(uname -m)" = arm64
+          npm run preview:mac
+          app='dist/mac-arm64/Rain Chat Desktop.app'
+          test -s "$app/Contents/Resources/app.asar"
+          lipo "$app/Contents/MacOS/Rain Chat Desktop" -verify_arch arm64
+          helper="$app/Contents/Resources/rain-input"
+          test -x "$helper"
+          "$helper" | node -e 'if(!Array.isArray(JSON.parse(require("fs").readFileSync(0,"utf8")))) process.exit(1)'
+          lipo "$helper" -verify_arch arm64
+          lipo "$app/Contents/Resources/app.asar.unpacked/node_modules/@node-datachannel/darwin-arm64/node_datachannel.node" -verify_arch arm64
+          codesign --verify --deep --strict "$app"
+          mkdir -p preview
+          mv "$app" preview/
+          cp LICENSE.md RAINCHAT.md preview/
+          ditto -c -k --sequesterRsrc preview RainChat-mac-arm64.zip
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: RainChat-mac-arm64-${{ github.run_number }}
+          path: RainChat-mac-arm64.zip
+          if-no-files-found: error
+          retention-days: 7

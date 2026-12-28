@@ -16,7 +16,7 @@ Use the 7.0 Studio server package separately. December 23, 2026. Based on the Ra
 
 ## Build and verify
 
-Use branch rainchat-7-studio. Its preview workflow produces two unsigned or ad hoc signed folders packaged as ZIPs. No release tags are needed. For local builds use Node 24, npm ci with optional dependencies, npm test and npm run preview:windows on Windows x64 or npm run preview:mac on an Apple Silicon Mac. Use the prerequisites below. On an Intel Mac cross build run node scripts/rain-cross.cjs immediately before preview:mac. Check for the architecture-specific node_datachannel.node under app.asar.unpacked/node_modules/@node-datachannel. npm run test:pcm needs working network interfaces.
+Use branch rainchat-8-1-studio. The native Apple Silicon workflow can build an ARM64 preview while Intel runners are busy. Its preview workflow produces two unsigned or ad hoc signed folders packaged as ZIPs. No release tags are needed. For local builds use Node 24, npm ci with optional dependencies, npm test and npm run preview:windows on Windows x64 or npm run preview:mac on an Apple Silicon Mac. Use the prerequisites below. On an Intel Mac cross build run node scripts/rain-cross.cjs immediately before preview:mac. Check for the architecture-specific node_datachannel.node under app.asar.unpacked/node_modules/@node-datachannel. npm run test:pcm needs working network interfaces.
 
 ## Audio studio
 

@@ -1,6 +1,12 @@
 name: Rain Chat 8.1 Studio previews
 on:
   workflow_dispatch:
+    inputs:
+      mac_runner:
+        description: Mac host for Apple Silicon builds
+        type: choice
+        default: macos-15-intel
+        options: [macos-15-intel, macos-latest, macos-26, macos-15]
   push:
     branches: [rainchat-8-1-studio]
     paths:
@@ -27,7 +33,7 @@ jobs:
         include:
           - os: windows-2022
             target: windows-x64
-          - os: macos-26
+          - os: ${{ inputs.mac_runner || 'macos-15-intel' }}
             target: mac-arm64
     runs-on: ${{ matrix.os }}
     timeout-minutes: 35
@@ -62,18 +68,22 @@ jobs:
           Copy-Item LICENSE.md,RAINCHAT.md -Destination $root
           tar.exe -a -c -f RainChat-windows-x64.zip -C $root .
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-      - name: Test Core Audio enumeration on the Intel host
+      - name: Test Core Audio enumeration on the build host
         if: runner.os == 'macOS'
         run: |
           set -euo pipefail
-          xcrun clang -arch x86_64 -O2 -fobjc-arc -framework Foundation -framework CoreAudio native-modules/coreaudio/input.m -o "$RUNNER_TEMP/test-input"
+          xcrun clang -arch "$(uname -m)" -O2 -fobjc-arc -framework Foundation -framework CoreAudio native-modules/coreaudio/input.m -o "$RUNNER_TEMP/test-input"
           "$RUNNER_TEMP/test-input" | node -e 'if(!Array.isArray(JSON.parse(require("fs").readFileSync(0,"utf8")))) process.exit(1)'
-      - name: Cross-compile and verify Apple Silicon app and helper
+      - name: Build and verify Apple Silicon app and helper
         if: runner.os == 'macOS'
         shell: bash
         run: |
           set -euo pipefail
-          node scripts/rain-cross.cjs
+          case "$(uname -m)" in
+            x86_64) node scripts/rain-cross.cjs ;;
+            arm64) echo "Building natively on Apple Silicon" ;;
+            *) exit 1 ;;
+          esac
           npm run preview:mac
           app='dist/mac-arm64/Rain Chat Desktop.app'
           test -s "$app/Contents/Resources/app.asar"

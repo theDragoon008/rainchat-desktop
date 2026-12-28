@@ -1,6 +1,6 @@
 {
   "name": "rainchat-desktop",
-  "version": "7.0.0-preview.1",
+  "version": "8.1.0-preview.1",
   "description": "Rain Ramirez voice chat, based on Electron Capture",
   "author": "Steve Seguin <steve@seguin.email>",
   "license": "GPL-3.0-only",

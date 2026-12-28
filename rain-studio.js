@@ -67,7 +67,7 @@ function install({app,ipcMain,globalShortcut,autoUpdater,dialog}){
     if(!on)return unbind(w);
     if(keys.has(w))return;
     bind(w);const registered=[];keys.set(w,registered);
-    for(const [letter,op] of [['M','mute'],['D','deaf'],['Y','safe']]){
+    for(const [letter,op] of [['M','mute'],['D','deaf'],['Y','safe'],['F13','pttBegin'],['F14','pttEnd'],['F15','transport'],['F16','nextTrack'],['F17','panic'],...Array.from({length:7},(_,i)=>['F'+(18+i),'pad'+i])]){
       const k='CommandOrControl+Shift+'+letter;
       if(globalShortcut.register(k,()=>{if(!w.isDestroyed())w.send('studio:command',op)}))registered.push(k);
       else w.send('studio:command','conflict');

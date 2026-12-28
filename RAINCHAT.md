@@ -1,3 +1,15 @@
+# Desktop 8.1 preview
+
+Install the 8.1 web release first. Build this source using the included preview workflow. No binaries are included. Audio drivers and OS permissions are unchanged.
+
+With global shortcuts enabled in Audio Studio, map Stream Deck or other shortcut buttons to Ctrl + Shift on Windows or Cmd + Shift on Mac and the following keys.
+
+- F13 starts talking in push-to-talk mode. F14 stops. Configure both key-down and key-up actions. A 20-second timeout closes the mic if the release action is lost. The V key remains available in the focused room.
+- F15 toggles music playback. F16 skips. F17 stops pad sounds.
+- F18 through F24 trigger pads one through seven in the selected bank.
+
+Disable shortcuts before switching devices. These commands obey the room session and server permissions. Test for hotkey conflicts before streaming.
+
 # Rain Chat Desktop 7.0 Studio preview
 
 Use the 7.0 Studio server package separately. December 23, 2026. Based on the Rain Chat Mac cross-build fork of Electron Capture. The earlier preview notes below describe the base version. No credentials, update service or release signing keys are supplied.

@@ -1,8 +1,8 @@
-name: Rain Chat 7 Studio previews
+name: Rain Chat 8.1 Studio previews
 on:
   workflow_dispatch:
   push:
-    branches: [rainchat-7-studio]
+    branches: [rainchat-8-1-studio]
     paths:
       - '.github/workflows/rainchat-preview.yml'
       - 'rain-studio.js'
